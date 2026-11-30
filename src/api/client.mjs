@@ -30,7 +30,13 @@ function transportError(message, recovery) {
   return new ApiError({ error: { code: "network_error", message, recovery, details: {} }, meta: { requestId: null } });
 }
 
-/** `--api-url`, then SEODRAFT_API_URL, then production; no trailing slash. */
+/** Hosts an `http:` origin may name: this machine, where the key never crosses a network. */
+const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
+
+/**
+ * `--api-url`, then SEODRAFT_API_URL, then production; no trailing slash.
+ * `http:` only for this machine: anywhere else the key would travel in plain text.
+ */
 export function resolveOrigin(flag, env) {
   const origin = flag || env.SEODRAFT_API_URL || DEFAULT_ORIGIN;
   let url;
@@ -40,6 +46,9 @@ export function resolveOrigin(flag, env) {
     throw new UsageError(`not a URL: ${origin}`);
   }
   if (url.protocol !== "https:" && url.protocol !== "http:") throw new UsageError(`not an http(s) URL: ${origin}`);
+  if (url.protocol === "http:" && !LOOPBACK_HOSTS.has(url.hostname)) {
+    throw new UsageError(`${origin} would send the API key in plain text; use https (http is only for localhost, 127.0.0.1 or [::1])`);
+  }
   return url.origin;
 }
 

@@ -116,8 +116,9 @@ export SEODRAFT_API_KEY=...            # sent only as an Authorization header
 seodraft init                          # skills + AGENTS.md, see below
 seodraft operations                    # every operation, its scope and what it does
 seodraft get_attention --help          # the flags of one operation
-seodraft get_attention --limit 5       # get-attention works too
-seodraft save_memory --kind note --text "..." --json @extra.json
+seodraft get_attention                 # get-attention works too
+seodraft get_post --post-id <id>       # path parameters are flags
+seodraft save_memory --json @entries.json   # {"entries": [...]}: nested input goes through --json
 ```
 
 - **Input.** One flag per path parameter and per top-level input field:
@@ -128,7 +129,9 @@ seodraft save_memory --kind note --text "..." --json @extra.json
 - **Workspace.** `--workspace <id>` or `SEODRAFT_WORKSPACE_ID`. Without
   either, the CLI uses the key's workspace when it has exactly one.
 - **Origin.** `--api-url <url>` or `SEODRAFT_API_URL`, default
-  `https://seodraft.app`.
+  `https://seodraft.app`. Plain `http:` is accepted only for `localhost`,
+  `127.0.0.1` or `[::1]`; anywhere else it is a usage error, so the key never
+  travels unencrypted.
 - **Writes.** `--idempotency-key <value>` is sent as `Idempotency-Key`.
 - **Output.** Exit 0 with the answer's `data` as JSON on stdout; exit 1 with the
   API's error (`{ "error": { code, message, recovery, details }, "meta": … }`,
@@ -154,7 +157,9 @@ seodraft save_memory --kind note --text "..." --json @extra.json
 4. Records the package's origin, version and hash in `.seodraft/skills.json`;
    running `init` again with the same package changes no file.
 5. Keeps a block between `<!-- BEGIN:seodraft -->` and `<!-- END:seodraft -->`
-   in `AGENTS.md` and leaves the rest of the file alone.
+   in `AGENTS.md` and leaves the rest of the file alone. When `AGENTS.md` is a
+   symlink (to `CLAUDE.md`, say), it edits the file the link points to and
+   keeps the link.
 
 ## The plugin
 

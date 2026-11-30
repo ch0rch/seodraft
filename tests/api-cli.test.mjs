@@ -151,6 +151,26 @@ describe("requests", () => {
     expect(code).toBe(0);
   });
 
+  it("R6: an http origin off this machine is a usage error that asks for https, before any request", async () => {
+    // 0.0.0.0 reaches the local test server, so a CLI that let it through would show up in its log
+    // (and fail here, before the example.com case could go out to the network).
+    const port = new URL(server.origin).port;
+    const cases = [
+      [["get_attention"], { ...env, SEODRAFT_API_URL: `http://0.0.0.0:${port}` }],
+      [["operations", "--api-url", `http://0.0.0.0:${port}`], env],
+      [["get_attention", "--api-url", "http://example.com"], env],
+    ];
+    for (const [args, caseEnv] of cases) {
+      server.requests.length = 0;
+      const { code, stdout, stderr } = await runCli(args, { env: caseEnv });
+      expect(code, args.join(" ")).toBe(2);
+      expect(stdout).toBe("");
+      expect(stderr).toMatch(/https/);
+      expect(stderr).not.toContain(API_KEY);
+      expect(server.requests, args.join(" ")).toEqual([]);
+    }
+  });
+
   it("R6: GET /v1/operations is requested without the key", async () => {
     await runCli(["get_attention"], { env });
     const manifestRequest = server.requests.find((r) => r.pathname === "/v1/operations");

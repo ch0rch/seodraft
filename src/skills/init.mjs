@@ -138,6 +138,26 @@ function pruneEmpty(abs, stop) {
   }
 }
 
+/**
+ * The file init edits for AGENTS.md: AGENTS.md itself, or the file it links
+ * to, so a link (to CLAUDE.md, say) survives. A dangling link is an error.
+ */
+function agentsFile(cwd) {
+  const abs = path.join(cwd, "AGENTS.md");
+  try {
+    if (!fs.lstatSync(abs).isSymbolicLink()) return abs;
+  } catch (error) {
+    if (error.code === "ENOENT") return abs;
+    throw error;
+  }
+  try {
+    return fs.realpathSync(abs);
+  } catch (error) {
+    if (error.code !== "ENOENT" && error.code !== "ELOOP") throw error;
+    throw new PackageError(`AGENTS.md is a symlink to ${fs.readlinkSync(abs)}, which does not resolve to a file; fix the link, nothing was written`);
+  }
+}
+
 /** Every change init would make, computed without touching the disk. */
 function plan({ pkg, workspaceSkill, providerIds, base, cwd, scope, origin }) {
   const writes = [];
@@ -179,7 +199,7 @@ function plan({ pkg, workspaceSkill, providerIds, base, cwd, scope, origin }) {
   const recordPath = path.join(cwd, RECORD);
   if (!sameContent(recordPath, record)) writes.push({ abs: recordPath, content: record });
 
-  const agentsPath = path.join(cwd, "AGENTS.md");
+  const agentsPath = agentsFile(cwd);
   const existing = fs.existsSync(agentsPath) ? fs.readFileSync(agentsPath, "utf8") : null;
   const agents = Buffer.from(withBlock(existing, agentsBlock(roots)));
   if (!sameContent(agentsPath, agents)) writes.push({ abs: agentsPath, content: agents });
