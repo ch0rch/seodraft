@@ -6,6 +6,32 @@ schemas, and the set of gate and audit rule names — renaming a rule or making
 an advisory into an error is a breaking change, because someone's CI depends on
 the exit code.
 
+## Unreleased
+
+### Added
+
+- **API CLI.** `seodraft <operation>` calls any operation of the seodraft API,
+  built from `GET /v1/operations` on every run: flags from the input schema,
+  `--json` for nested input, JSON on stdout, the API's error on stderr, exit
+  codes 0, 1 and 2. `seodraft operations` lists them and
+  `seodraft <operation> --help` shows the flags of one. The key is read from
+  `SEODRAFT_API_KEY` and only ever sent as an `Authorization` header.
+- **`seodraft init`.** Installs the API's skills package into the detected
+  harnesses, verified file by file against its hashes before anything is
+  written, adds the workspace skill when there is a key, records the package
+  in `.seodraft/skills.json`, and keeps a seodraft block in `AGENTS.md`.
+- **`seodraft check <file>`**, the same local gate as `gate`.
+- **Plugin for Claude Code, Codex and Cursor** in `plugins/seodraft/`, with a
+  marketplace at `.claude-plugin/marketplace.json` and
+  `scripts/sync-plugin-skills.mjs` to fill its skills from `GET /skills`.
+
+### Changed
+
+- An unknown command now exits 2 (usage error) instead of 1, since it is
+  looked up among the API operations first. `install`, `update`, `audit`,
+  `gate`, `keywords`, `state`, the local skill and the Pi package otherwise
+  behave as before, and there are still no runtime dependencies.
+
 ## 0.2.0 — 2026-08-31
 
 Pi support. Nothing changes for the harnesses already supported: the skill
