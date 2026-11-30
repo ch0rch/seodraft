@@ -22,6 +22,7 @@ import { fileURLToPath } from "node:url";
 import { runInstall } from "../src/installer/install.mjs";
 import { PRODUCT_NAME } from "../src/installer/providers.mjs";
 import { runApiCommand } from "../src/api/cli.mjs";
+import { runInit } from "../src/skills/init.mjs";
 
 const packageRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -65,6 +66,9 @@ switch (command) {
     break;
   case "state":
     delegate("state.mjs", args);
+    break;
+  case "init":
+    process.exitCode = await runInit(args);
     break;
   case undefined:
   case "help":
