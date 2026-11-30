@@ -1,0 +1,148 @@
+{
+  "data": {
+    "operations": [
+      {
+        "name": "list_workspaces",
+        "title": "List workspaces",
+        "description": "Lists the workspaces this caller can act on.",
+        "scope": null,
+        "auth": "required",
+        "effects": { "readOnly": true, "destructive": false, "idempotent": true, "openWorld": false, "paid": false },
+        "input": { "type": "object", "properties": {} },
+        "output": { "type": "object", "properties": { "workspaces": { "type": "array" } } },
+        "method": "GET",
+        "path": "/workspaces"
+      },
+      {
+        "name": "get_attention",
+        "title": "Get attention",
+        "description": "Returns what needs the agent's attention now.",
+        "scope": "read",
+        "auth": "required",
+        "effects": { "readOnly": true, "destructive": false, "idempotent": true, "openWorld": false, "paid": false },
+        "input": {
+          "type": "object",
+          "properties": {
+            "types": {
+              "type": "array",
+              "items": { "type": "string", "enum": ["slot_due", "brief_ready", "check_failed"] },
+              "description": "Only items of these types."
+            },
+            "limit": { "type": "integer", "minimum": 1, "maximum": 50, "description": "Maximum items." },
+            "includeDone": { "type": "boolean" },
+            "since": { "anyOf": [{ "type": "string" }, { "type": "null" }] }
+          }
+        },
+        "output": { "type": "object" },
+        "method": "GET",
+        "path": "/workspaces/{workspaceId}/attention"
+      },
+      {
+        "name": "save_memory",
+        "title": "Save memory",
+        "description": "Stores a memory entry for the workspace.",
+        "scope": "write",
+        "auth": "required",
+        "effects": { "readOnly": false, "destructive": false, "idempotent": false, "openWorld": false, "paid": false },
+        "input": {
+          "type": "object",
+          "properties": {
+            "kind": { "type": "string", "enum": ["decision", "note"] },
+            "text": { "type": "string", "minLength": 1 },
+            "tags": { "type": "array", "items": { "type": "string" } },
+            "source": {
+              "type": "object",
+              "properties": { "url": { "type": "string" }, "quote": { "type": "string" } },
+              "required": ["url"]
+            }
+          },
+          "required": ["kind", "text"]
+        },
+        "output": { "type": "object" },
+        "method": "POST",
+        "path": "/workspaces/{workspaceId}/memory"
+      },
+      {
+        "name": "export_post",
+        "title": "Export post",
+        "description": "Exports one post as Markdown.",
+        "scope": "read",
+        "auth": "required",
+        "effects": { "readOnly": true, "destructive": false, "idempotent": true, "openWorld": false, "paid": false },
+        "input": { "type": "object", "properties": { "format": { "type": "string", "enum": ["md", "mdx"] } } },
+        "output": { "type": "object" },
+        "method": "GET",
+        "path": "/workspaces/{workspaceId}/posts/{postId}/export"
+      },
+      {
+        "name": "delete_webhook",
+        "title": "Delete webhook",
+        "description": "Deletes a webhook.",
+        "scope": "admin",
+        "auth": "required",
+        "effects": { "readOnly": false, "destructive": true, "idempotent": true, "openWorld": false, "paid": false },
+        "input": { "type": "object", "properties": {} },
+        "output": { "type": "object" },
+        "method": "DELETE",
+        "path": "/workspaces/{workspaceId}/webhooks/{webhookId}"
+      },
+      {
+        "name": "check_text",
+        "title": "Check text",
+        "description": "Runs the editorial rules over a text.",
+        "scope": null,
+        "auth": "optional",
+        "effects": { "readOnly": true, "destructive": false, "idempotent": true, "openWorld": false, "paid": false },
+        "input": {
+          "type": "object",
+          "properties": { "text": { "type": "string" }, "language": { "type": "string" } },
+          "required": ["text"]
+        },
+        "output": { "type": "object" },
+        "method": "POST",
+        "path": "/check"
+      },
+      {
+        "name": "run_audit",
+        "title": "Run audit",
+        "description": "Starts a paid site audit.",
+        "scope": "write",
+        "auth": "required",
+        "effects": { "readOnly": false, "destructive": false, "idempotent": false, "openWorld": true, "paid": true },
+        "input": {
+          "type": "object",
+          "properties": { "url": { "type": "string" }, "maxPages": { "type": "number" } },
+          "required": ["url"]
+        },
+        "output": { "type": "object" },
+        "method": "POST",
+        "path": "/workspaces/{workspaceId}/audits"
+      },
+      {
+        "name": "get_workspace_skill",
+        "title": "Get workspace skill",
+        "description": "Returns the workspace skill as Markdown.",
+        "scope": "read",
+        "auth": "required",
+        "effects": { "readOnly": true, "destructive": false, "idempotent": true, "openWorld": false, "paid": false },
+        "input": { "type": "object", "properties": {} },
+        "output": { "type": "object" },
+        "method": "GET",
+        "path": "/workspaces/{workspaceId}/skill"
+      },
+      {
+        "name": "audit",
+        "title": "Shadowed",
+        "description": "An operation named like a local command; the local command wins.",
+        "scope": "read",
+        "auth": "required",
+        "effects": { "readOnly": true, "destructive": false, "idempotent": true, "openWorld": false, "paid": false },
+        "input": { "type": "object", "properties": {} },
+        "output": { "type": "object" },
+        "method": "GET",
+        "path": "/workspaces/{workspaceId}/shadowed"
+      }
+    ]
+  },
+  "meta": { "requestId": "req_manifest" }
+}
