@@ -13,6 +13,8 @@
  * lines, sorted by code unit and concatenated; the package hash is the same
  * over every file with `<skill>/<path>`.
  */
+import fs from "node:fs";
+import path from "node:path";
 import { createHash } from "node:crypto";
 import { send } from "../api/client.mjs";
 
@@ -115,4 +117,26 @@ export async function downloadSkillsPackage(origin) {
     hash: listing.hash,
     skills: skills.map(({ name, files }) => ({ name, files: files.map(({ path, content }) => ({ path, content })) })),
   };
+}
+
+/**
+ * Replace the contents of `target` with the verified package: one directory
+ * per skill. Everything but `.gitkeep` is removed first, so a skill the
+ * package dropped does not linger. Verification happens before the first
+ * removal; a bad package leaves `target` as it was.
+ */
+export async function syncSkillsDir({ origin, target }) {
+  const pkg = await downloadSkillsPackage(origin);
+  fs.mkdirSync(target, { recursive: true });
+  for (const entry of fs.readdirSync(target)) {
+    if (entry !== ".gitkeep") fs.rmSync(path.join(target, entry), { recursive: true, force: true });
+  }
+  for (const skill of pkg.skills) {
+    for (const file of skill.files) {
+      const abs = path.join(target, skill.name, ...file.path.split("/"));
+      fs.mkdirSync(path.dirname(abs), { recursive: true });
+      fs.writeFileSync(abs, file.content);
+    }
+  }
+  return pkg;
 }
