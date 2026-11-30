@@ -49,7 +49,8 @@
   "scripts": {
     "test": "vitest run",
     "check:deps": "node scripts/check-no-runtime-deps.mjs",
-    "smoke": "node scripts/smoke-tarball.mjs"
+    "smoke": "node scripts/smoke-tarball.mjs",
+    "sync:plugin": "node scripts/sync-plugin-skills.mjs"
   },
   "devDependencies": {
     "vitest": "^3.0.0"

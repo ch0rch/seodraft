@@ -1,0 +1,35 @@
+{
+  "name": "seodraft",
+  "version": "0.2.0",
+  "description": "Plan, write and check your site's content from your AI agent: the seodraft skills plus the seodraft MCP server, so the agent works from your site's context and rules.",
+  "author": {
+    "name": "seodraft",
+    "url": "https://seodraft.app"
+  },
+  "homepage": "https://seodraft.app",
+  "repository": "https://github.com/ch0rch/seodraft",
+  "license": "Apache-2.0",
+  "keywords": ["seo", "aeo", "content", "markdown", "editorial-calendar", "agent-skills"],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "seodraft",
+    "shortDescription": "Your site's content, planned and checked by your agent.",
+    "longDescription": "seodraft gives your agent a content workflow for your site.\n\nIt reads what needs attention, turns audit findings into a plan, writes articles from a brief and checks them against deterministic editorial rules before anything is published. You approve what goes out.",
+    "developerName": "seodraft",
+    "category": "Productivity",
+    "capabilities": ["Site audits", "Content planning", "Article drafting", "Editorial checks"],
+    "websiteURL": "https://seodraft.app",
+    "privacyPolicyURL": "https://seodraft.app/privacy",
+    "termsOfServiceURL": "https://seodraft.app/terms",
+    "supportURL": "https://seodraft.app/support",
+    "defaultPrompt": [
+      "What needs my attention in seodraft today?",
+      "Audit my site and turn the findings into a content plan.",
+      "Write the next scheduled article and check it before publishing.",
+      "Summarize what seodraft did this week."
+    ],
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/icon.png"
+  }
+}

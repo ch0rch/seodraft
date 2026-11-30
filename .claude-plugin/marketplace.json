@@ -1,0 +1,16 @@
+{
+  "name": "seodraft",
+  "owner": {
+    "name": "seodraft",
+    "url": "https://seodraft.app"
+  },
+  "description": "The official seodraft plugin marketplace.",
+  "plugins": [
+    {
+      "name": "seodraft",
+      "source": "./plugins/seodraft",
+      "description": "Plan, write and check your site's content from your AI agent, with the seodraft skills and MCP server.",
+      "category": "SEO"
+    }
+  ]
+}

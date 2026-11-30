@@ -1,0 +1,16 @@
+{
+  "name": "seodraft",
+  "displayName": "seodraft",
+  "version": "0.2.0",
+  "description": "Plan, write and check your site's content from your AI agent: the seodraft skills plus the seodraft MCP server, so the agent works from your site's context and rules.",
+  "author": {
+    "name": "seodraft",
+    "url": "https://seodraft.app"
+  },
+  "homepage": "https://seodraft.app",
+  "privacyPolicyUrl": "https://seodraft.app/privacy",
+  "icon": "./assets/icon.png",
+  "repository": "https://github.com/ch0rch/seodraft",
+  "license": "Apache-2.0",
+  "keywords": ["seo", "aeo", "content", "markdown", "editorial-calendar", "agent-skills"]
+}
