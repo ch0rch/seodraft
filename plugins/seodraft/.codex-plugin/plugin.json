@@ -15,7 +15,7 @@
   "interface": {
     "displayName": "seodraft",
     "shortDescription": "Your site's content, planned and checked by your agent.",
-    "longDescription": "seodraft gives your agent a content workflow for your site.\n\nIt reads what needs attention, turns audit findings into a plan, writes articles from a brief and checks them against deterministic editorial rules before anything is published. You approve what goes out.",
+    "longDescription": "seodraft gives your agent a content workflow for your site.\n\nIt reads what needs attention, turns audit findings into a plan, writes articles from a brief and checks them against deterministic editorial rules before anything is published. What gets published follows the approval policy you set in your workspace.",
     "developerName": "seodraft",
     "category": "Productivity",
     "capabilities": ["Site audits", "Content planning", "Article drafting", "Editorial checks"],

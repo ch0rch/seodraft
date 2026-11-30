@@ -5,10 +5,12 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { spawnSync } from "node:child_process";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { loadPackage, sha256, startServer } from "./api-server.mjs";
+import { deadOrigin, loadPackage, sha256, startServer } from "./api-server.mjs";
 import { repoRoot } from "./helpers.mjs";
 import { syncSkillsDir } from "../src/skills/package.mjs";
+import { agentsBlock } from "../src/skills/init.mjs";
 
 const pluginRoot = path.join(repoRoot, "plugins", "seodraft");
 const readJson = (...parts) => JSON.parse(fs.readFileSync(path.join(...parts), "utf8"));
@@ -80,6 +82,16 @@ describe("plugin manifests", () => {
     ];
     for (const text of texts) expect(text).not.toMatch(FORBIDDEN);
   });
+
+  it("R8: no plugin text says the person approves everything that goes out; that is the workspace's policy", () => {
+    const texts = [
+      ...AGENTS.flatMap((dir) => strings(readJson(pluginRoot, dir, "plugin.json"))),
+      ...strings(readJson(repoRoot, ".claude-plugin", "marketplace.json")),
+      agentsBlock([".agents/skills/"]),
+    ];
+    for (const text of texts) expect(text).not.toMatch(/\byou approve\b|\bapproves? (everything|all|what goes out)\b/i);
+    expect(readJson(pluginRoot, ".codex-plugin", "plugin.json").interface.longDescription).toMatch(/approval policy.*workspace/i);
+  });
 });
 
 describe("sync-plugin-skills", () => {
@@ -120,5 +132,17 @@ describe("sync-plugin-skills", () => {
     }
     expect(fs.readFileSync(path.join(dir, "seodraft-dropped", "SKILL.md"), "utf8")).toBe("old");
     expect(fs.readdirSync(dir).sort()).toEqual([".gitkeep", "seodraft-dropped"]);
+  });
+
+  it("R8: the sync script refuses an http origin off this machine, asking for https", async () => {
+    // A port nothing listens on: a script that let the origin through fails with 1, not 2, and writes nothing.
+    const origin = `http://0.0.0.0:${new URL(await deadOrigin()).port}`;
+    const { status, stdout, stderr } = spawnSync(process.execPath, [path.join(repoRoot, "scripts", "sync-plugin-skills.mjs"), "--origin", origin], {
+      env: { PATH: process.env.PATH },
+      encoding: "utf8",
+    });
+    expect(status).toBe(2);
+    expect(stdout).toBe("");
+    expect(stderr).toMatch(/https/);
   });
 });

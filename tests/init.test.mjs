@@ -219,6 +219,37 @@ describe("AGENTS.md", () => {
     expect(text.startsWith("# Mine\n")).toBe(true);
     expect(text).toContain(BEGIN);
   });
+
+  it("R6: an AGENTS.md symlink stays a link; init edits the file it points to", async () => {
+    const cwd = project();
+    fs.writeFileSync(path.join(cwd, "CLAUDE.md"), "# Claude rules\n\nUse tabs.\n");
+    fs.symlinkSync("CLAUDE.md", path.join(cwd, "AGENTS.md"));
+    expect((await runCli(["init"], { env, cwd })).code).toBe(0);
+    expect(fs.lstatSync(path.join(cwd, "AGENTS.md")).isSymbolicLink()).toBe(true);
+    expect(fs.readlinkSync(path.join(cwd, "AGENTS.md"))).toBe("CLAUDE.md");
+    const text = read(cwd, "CLAUDE.md");
+    expect(text.startsWith("# Claude rules\n\nUse tabs.\n")).toBe(true);
+    expect(text).toContain(BEGIN);
+
+    const before = snapshot(cwd);
+    const again = await runCli(["init"], { env, cwd });
+    expect(again.code).toBe(0);
+    expect(again.stdout).toContain("already up to date");
+    expect(snapshot(cwd)).toEqual(before);
+    expect(fs.lstatSync(path.join(cwd, "AGENTS.md")).isSymbolicLink()).toBe(true);
+  });
+
+  it("R6: a broken AGENTS.md symlink fails init with code 1 and writes nothing", async () => {
+    const cwd = project([".claude"]);
+    fs.symlinkSync("missing.md", path.join(cwd, "AGENTS.md"));
+    const { code, stdout, stderr } = await runCli(["init"], { env, cwd });
+    expect(code).toBe(1);
+    expect(stdout).toBe("");
+    expect(stderr).toMatch(/AGENTS\.md/);
+    expect(fs.readdirSync(cwd).sort()).toEqual([".claude", "AGENTS.md"]);
+    expect(fs.readdirSync(path.join(cwd, ".claude"))).toEqual([]);
+    expect(fs.readlinkSync(path.join(cwd, "AGENTS.md"))).toBe("missing.md");
+  });
 });
 
 describe("rejections: nothing is written", () => {
@@ -334,6 +365,16 @@ describe("rejections: nothing is written", () => {
     const { code, stdout } = await runCli(["init", "--api-url", await deadOrigin()], { env, cwd });
     expect(code).toBe(1);
     expect(stdout).toBe("");
+    expect(snapshot(cwd).files).toEqual({});
+  });
+
+  it("R6: an http origin off this machine is a usage error, before any request or write", async () => {
+    const cwd = project([".claude"]);
+    const { code, stdout, stderr } = await runCli(["init", "--api-url", `http://0.0.0.0:${new URL(server.origin).port}`], { env, cwd });
+    expect(code).toBe(2);
+    expect(stdout).toBe("");
+    expect(stderr).toMatch(/https/);
+    expect(server.requests).toEqual([]);
     expect(snapshot(cwd).files).toEqual({});
   });
 });
