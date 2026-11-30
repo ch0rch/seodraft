@@ -45,6 +45,11 @@ export function loadPackage(dir = SKILLS_DIR) {
         files,
       };
     });
+  return repackage(skills);
+}
+
+/** A package made of `skills`, with its package hash. */
+export function repackage(skills) {
   const hash = hashOfLines(skills.flatMap((s) => s.files.map((f) => `${s.name}/${f.path} ${f.hash}\n`)));
   return { version: "2.0.0-test", hash, skills };
 }
