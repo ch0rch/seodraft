@@ -76,6 +76,11 @@ function validateConfig(config, errors) {
   for (const key of ["tldrMin", "tldrMax", "faqsMin", "faqAnswerMax"]) {
     if (!isNumber(config[key]) || config[key] < 0) at(`${key} must be a number >= 0`);
   }
+  if (config.knownPaths !== undefined) {
+    if (!Array.isArray(config.knownPaths) || !config.knownPaths.every((p) => typeof p === "string")) {
+      at("knownPaths must be an array of strings when present");
+    }
+  }
   if (isNumber(config.tldrMin) && isNumber(config.tldrMax) && config.tldrMin > config.tldrMax) {
     at("tldrMin must not exceed tldrMax");
   }

@@ -6,6 +6,33 @@ schemas, and the set of gate and audit rule names — renaming a rule or making
 an advisory into an error is a breaking change, because someone's CI depends on
 the exit code.
 
+## 0.3.0 — 2026-12-12
+
+Internal links to site pages that are not articles. Additive: a config without
+`knownPaths` gates exactly as 0.2.0 does.
+
+### Added
+
+- **`knownPaths` in `.seodraft/config.json`** (optional `string[]`): site
+  paths such as `/pricing` or `/es/solutions/x`, normalized like any internal
+  link (`normalizeInternalHref`: query, fragment, leading and trailing slashes
+  and a trailing `.md`/`.mdx`/`.html` dropped). An internal link whose whole
+  path is listed resolves: it is never `broken-internal-link` and it counts
+  toward `internal-links-min`. An absolute URL entry on the `siteUrl` host is
+  reduced to its path; one on another host is ignored.
+- **Absolute links to your own site**, only while `knownPaths` is non-empty:
+  an `http(s)://` or `//` URL whose host is the `siteUrl` host (`www.` and
+  case ignored, any port) counts as internal when its path is a known path or
+  names a post. Any other same-host URL stays external, with no finding, so
+  no draft that passed 0.2.0 starts failing.
+- `state.mjs validate` rejects a `knownPaths` that is not an array of strings.
+
+### Guarantees
+
+- Without `knownPaths`, or with it empty, every gate result is the same as in
+  0.2.0; the existing tests are unchanged and a new one pins it.
+- 90 tests across 10 suites.
+
 ## 0.2.0 — 2026-08-31
 
 Pi support. Nothing changes for the harnesses already supported: the skill

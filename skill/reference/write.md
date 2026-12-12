@@ -41,7 +41,11 @@ to the term — judged by `title`, `description`, and `headings`, not by slug
 similarity. These get woven into the body in step 3 as links to `/<slug>` (or
 the site's post URL shape, visible in existing posts' internal links). Doing
 this first means links are planned content, not decoration bolted on to pass
-the gate. If the repo has fewer posts than `internalLinksMin`, tell the user
+the gate. When `config.json` lists `knownPaths` (site pages that are not
+posts), a link to one of those exact paths also resolves and counts; any
+other non-post path still fails `broken-internal-link`. With `knownPaths`
+set, an absolute link on the site's own domain counts only when its path is a
+post or a known path, and is otherwise treated as external. If the repo has fewer posts than `internalLinksMin`, tell the user
 now: the gate will fail and the fix is lowering the config value or writing
 more posts — not fake links.
 

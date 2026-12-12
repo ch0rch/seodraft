@@ -300,3 +300,92 @@ describe("AEO rules (gate errors so new content cannot regress)", () => {
     expect(rulesOf(result)).not.toContain("faqs-min");
   });
 });
+
+describe("knownPaths: internal links to non-article site pages", () => {
+  const neighbor = {
+    "src/content/blog/neighbor-one.mdx": validFrontmatter({ title: "Neighbor One Post About Testing" }) + validBody(),
+  };
+  const linking = (links) => validFrontmatter() + validBody({ links });
+
+  it("R24: a link to a known path resolves and counts toward internal-links-min", () => {
+    const links = ["/pricing", "/es/solutions/x/"];
+    const without = gateDoc(linking(links), { configOverrides: { internalLinksMin: 2 } });
+    expect(rulesOf(without)).toEqual(["broken-internal-link", "broken-internal-link", "internal-links-min"]);
+
+    const withKnown = gateDoc(linking(links), {
+      configOverrides: { internalLinksMin: 2, knownPaths: ["/pricing/", "es/solutions/x"] },
+    });
+    expect(withKnown.failures).toEqual([]);
+    expect(withKnown.ok).toBe(true);
+  });
+
+  it("R24: matches the full path, normalized like normalizeInternalHref", () => {
+    const config = { internalLinksMin: 3, knownPaths: ["/es/solutions/x"] };
+    const result = gateDoc(linking(["/es/solutions/x?utm=1#top", "es/solutions/x.html", "/es/solutions/x/"]), {
+      configOverrides: config,
+    });
+    expect(result.failures).toEqual([]);
+    // Only the last segment matching is not enough: the whole path must be known.
+    const partial = gateDoc(linking(["/en/solutions/x"]), { configOverrides: config });
+    expect(rulesOf(partial)).toContain("broken-internal-link");
+  });
+
+  it("R24: known paths and posts add up toward the minimum", () => {
+    const result = gateDoc(linking(["/blog/neighbor-one", "/pricing"]), {
+      configOverrides: { internalLinksMin: 2, knownPaths: ["/pricing"] },
+      extraFiles: neighbor,
+    });
+    expect(result.failures).toEqual([]);
+  });
+
+  it("R24: the home page counts only when it is a known path", () => {
+    const without = gateDoc(linking(["/"]), { configOverrides: { internalLinksMin: 1, knownPaths: ["/pricing"] } });
+    expect(rulesOf(without)).toEqual(["internal-links-min"]);
+    const withHome = gateDoc(linking(["/"]), { configOverrides: { internalLinksMin: 1, knownPaths: ["/"] } });
+    expect(withHome.failures).toEqual([]);
+  });
+
+  it("R24: an absolute URL on the site's host resolves through knownPaths, www and case ignored", () => {
+    const links = ["https://www.Example.com/pricing/?ref=blog", "http://example.com/es/solutions/x#faq"];
+    const result = gateDoc(linking(links), {
+      configOverrides: { internalLinksMin: 2, knownPaths: ["/pricing", "https://example.com/es/solutions/x"] },
+    });
+    expect(result.failures).toEqual([]);
+  });
+
+  it("R24: with knownPaths set, an absolute URL to a post resolves too", () => {
+    const result = gateDoc(linking(["https://example.com/blog/neighbor-one/"]), {
+      configOverrides: { internalLinksMin: 1, knownPaths: ["/pricing"] },
+      extraFiles: neighbor,
+    });
+    expect(result.failures).toEqual([]);
+  });
+
+  it("R25: without knownPaths (absent or empty) nothing changes", () => {
+    for (const knownPaths of [undefined, []]) {
+      const overrides = knownPaths === undefined ? {} : { knownPaths };
+      const broken = gateDoc(linking(["/pricing"]), { configOverrides: overrides });
+      expect(rulesOf(broken)).toEqual(["broken-internal-link"]);
+      // An absolute URL to the site's own post is still external: no finding, no count.
+      const absolute = gateDoc(linking(["https://example.com/blog/neighbor-one"]), {
+        configOverrides: { internalLinksMin: 1, ...overrides },
+        extraFiles: neighbor,
+      });
+      expect(rulesOf(absolute)).toEqual(["internal-links-min"]);
+    }
+    const fixture = runGate(fixtureRoot, BROKEN, "broken links audit");
+    expect(rulesOf(fixture).sort()).toEqual(["broken-internal-link", "frontmatter-complete", "internal-links-min"]);
+  });
+
+  it("R26: an absolute URL on the site's host that resolves nowhere adds no finding", () => {
+    const result = gateDoc(linking(["https://example.com/not-a-page", "https://www.example.com/blog/ghost-post"]), {
+      configOverrides: { knownPaths: ["/pricing"] },
+    });
+    expect(result.failures).toEqual([]);
+    // Another host is never internal, even when its path is a known path.
+    const otherHost = gateDoc(linking(["https://other.com/pricing"]), {
+      configOverrides: { internalLinksMin: 1, knownPaths: ["/pricing"] },
+    });
+    expect(rulesOf(otherHost)).toEqual(["internal-links-min"]);
+  });
+});

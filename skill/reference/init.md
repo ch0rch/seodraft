@@ -154,6 +154,12 @@ Field notes:
 - `faqAnswerMax` — maximum characters in a single FAQ answer (default
   `500`), keeping each answer short enough to be lifted verbatim.
 
+- `knownPaths` — optional; leave it out unless the user wants articles to link
+  to site pages that are not posts (pricing, product, landing pages). It is an
+  array of site paths (`["/pricing", "/es/solutions/x"]`); a link whose whole
+  path is listed resolves and counts toward `internalLinksMin`. See the gate
+  section of `write.md`.
+
 These four AEO thresholds only matter when `tldr`/`faqs` are mapped; keep the
 defaults unless the site already has a house style that contradicts them.
 
