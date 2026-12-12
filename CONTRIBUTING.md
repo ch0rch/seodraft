@@ -9,7 +9,7 @@ two or three constraints that are easy to break by accident.
 git clone https://github.com/ch0rch/seodraft.git
 cd seodraft
 pnpm install     # vitest is the only dependency, and it is dev-only
-pnpm test        # 81 tests, 10 suites, runs in under a second
+pnpm test        # 90 tests, 10 suites, runs in under a second
 ```
 
 There is no build step. `skill/` is the product; the installer copies it.

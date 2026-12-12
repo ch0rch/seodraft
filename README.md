@@ -180,6 +180,19 @@ and `null` means the field is unused here — which also disables its rules.
 }
 ```
 
+`knownPaths` (optional, default absent) lists pages of the site that are not
+articles — `/pricing`, `/es/solutions/x` — so the gate accepts internal links
+to them. Each entry is a site path, normalized like any internal link (query,
+fragment, leading/trailing slashes and a trailing `.md`/`.mdx`/`.html` are
+dropped; case and percent-encoding are kept as written); an absolute URL on the
+`siteUrl` host is reduced to its path, and one on another host is ignored. A
+link whose **whole** path is listed resolves: it is never a
+`broken-internal-link` and it counts toward `internalLinksMin`. With
+`knownPaths` set, an absolute URL on the site's own host (`www.` and case
+ignored, `http` or `https`) is internal when its path is listed or names a
+post, and otherwise stays an external link with no finding. Absent or empty,
+the gate behaves exactly as without the option.
+
 State files, all in `.seodraft/`:
 
 | file | committed | holds |
@@ -212,7 +225,7 @@ it mechanically.
 
 ```bash
 pnpm install
-pnpm test                # 81 tests, 10 suites
+pnpm test                # 90 tests, 10 suites
 pnpm check:deps          # the dependency guard
 pnpm smoke               # packs the tarball, installs it, runs it
 ```

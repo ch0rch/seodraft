@@ -34,6 +34,58 @@ export function titleJaccard(a, b) {
   return intersection / (setA.size + setB.size - intersection);
 }
 
+/** Lowercased hostname of `siteUrl` without a leading `www.`; null if unusable. */
+export function siteHostname(siteUrl) {
+  if (typeof siteUrl !== "string") return null;
+  try {
+    const host = new URL(siteUrl).hostname.toLowerCase();
+    return host.replace(/^www\./, "") || null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * For an absolute `http(s)://` or protocol-relative `//` URL whose host is the
+ * site's (`www.` and case ignored, any port), return its path normalized like
+ * `normalizeInternalHref`. Any other URL returns null.
+ */
+export function sameSitePath(url, siteHost) {
+  if (!siteHost || typeof url !== "string") return null;
+  if (!/^(https?:)?\/\//i.test(url)) return null;
+  let parsed;
+  try {
+    parsed = new URL(url, "https://placeholder.invalid");
+  } catch {
+    return null;
+  }
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
+  if (parsed.hostname.toLowerCase().replace(/^www\./, "") !== siteHost) return null;
+  return normalizeInternalHref(parsed.pathname);
+}
+
+/**
+ * Normalize `config.knownPaths` into a Set of `normalizeInternalHref` keys.
+ * Entries are site paths (`/pricing/`, `es/solutions/x`); an absolute URL on
+ * the site's host is accepted and reduced to its path, one on another host is
+ * dropped. Non-strings are ignored. `"/"` becomes `""` (the home page).
+ */
+export function buildKnownPaths(knownPaths, siteHost) {
+  const out = new Set();
+  if (!Array.isArray(knownPaths)) return out;
+  for (const entry of knownPaths) {
+    if (typeof entry !== "string" || entry.trim() === "") continue;
+    const value = entry.trim();
+    if (/^[a-z][a-z0-9+.-]*:/i.test(value) || value.startsWith("//")) {
+      const target = sameSitePath(value, siteHost);
+      if (target !== null) out.add(target);
+      continue;
+    }
+    out.add(normalizeInternalHref(value));
+  }
+  return out;
+}
+
 export function runGate(root, fileArg, term) {
   const failures = [];
   const advisories = [];
@@ -142,16 +194,40 @@ export function runGate(root, fileArg, term) {
   const slugs = new Set(posts.map((post) => post.slug));
   slugs.add(ownSlug);
 
+  // knownPaths: non-article site pages (pricing, landing pages, …) that an
+  // internal link may also resolve to. Empty or absent = the slug-only
+  // behavior, byte for byte, including absolute URLs staying external.
+  const siteHost = siteHostname(config.siteUrl);
+  const knownPaths = buildKnownPaths(config.knownPaths, siteHost);
+
   let resolvedInternal = 0;
   for (const link of scan.links) {
-    if (!isInternalUrl(link.url)) continue;
-    const target = normalizeInternalHref(link.url);
-    if (target === "") continue;
+    if (isInternalUrl(link.url)) {
+      const target = normalizeInternalHref(link.url);
+      if (target === "") {
+        if (knownPaths.has("")) resolvedInternal++;
+        continue;
+      }
+      const targetSlug = target.split("/").pop();
+      if (slugs.has(targetSlug) && targetSlug !== ownSlug) {
+        resolvedInternal++;
+      } else if (!slugs.has(targetSlug)) {
+        if (knownPaths.has(target)) resolvedInternal++;
+        else fail("broken-internal-link", `internal link "${link.url}" resolves to no existing post`);
+      }
+      continue;
+    }
+    // An absolute URL on the site's own host counts as internal only when it
+    // resolves — to a post or to a known path. Otherwise it stays what it was
+    // before knownPaths existed: an external link, never a finding.
+    if (knownPaths.size === 0) continue;
+    const target = sameSitePath(link.url, siteHost);
+    if (target === null) continue;
     const targetSlug = target.split("/").pop();
-    if (slugs.has(targetSlug) && targetSlug !== ownSlug) {
+    if (target !== "" && slugs.has(targetSlug)) {
+      if (targetSlug !== ownSlug) resolvedInternal++;
+    } else if (knownPaths.has(target)) {
       resolvedInternal++;
-    } else if (!slugs.has(targetSlug)) {
-      fail("broken-internal-link", `internal link "${link.url}" resolves to no existing post`);
     }
   }
   if (resolvedInternal < config.internalLinksMin) {

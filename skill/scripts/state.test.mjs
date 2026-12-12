@@ -48,6 +48,18 @@ describe("state.mjs validate", () => {
     expect(result.errors.some((e) => e.includes('status "done" requires'))).toBe(true);
   });
 
+  it("accepts knownPaths as an array of strings and rejects anything else", () => {
+    tempRoot = copyFixture();
+    const configPath = path.join(tempRoot, ".seodraft", "config.json");
+    const config = JSON.parse(fs.readFileSync(configPath, "utf8"));
+    fs.writeFileSync(configPath, JSON.stringify({ ...config, knownPaths: ["/pricing", "/es/solutions/x"] }));
+    expect(validateState(tempRoot)).toEqual({ ok: true });
+    fs.writeFileSync(configPath, JSON.stringify({ ...config, knownPaths: ["/pricing", 3] }));
+    const result = validateState(tempRoot);
+    expect(result.ok).toBe(false);
+    expect(result.errors.some((e) => e.includes("knownPaths must be an array of strings"))).toBe(true);
+  });
+
   it("reports missing config.json", () => {
     tempRoot = copyFixture();
     fs.rmSync(path.join(tempRoot, ".seodraft", "config.json"));
