@@ -6,7 +6,7 @@ schemas, and the set of gate and audit rule names — renaming a rule or making
 an advisory into an error is a breaking change, because someone's CI depends on
 the exit code.
 
-## 0.3.0 — unreleased
+## 0.3.0 — 2026-12-12
 
 Internal links to site pages that are not articles. Additive: a config without
 `knownPaths` gates exactly as 0.2.0 does.
