@@ -295,7 +295,7 @@ it mechanically.
 
 ```bash
 pnpm install
-pnpm test                # 150 tests, 13 suites
+pnpm test                # 156 tests, 13 suites
 pnpm check:deps          # the dependency guard
 pnpm smoke               # packs the tarball, installs it, runs it
 ```
