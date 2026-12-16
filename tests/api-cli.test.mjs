@@ -58,6 +58,45 @@ describe("operations and help", () => {
     expect(paid.stdout).toMatch(/paid/i);
     expect(paid.stdout).toMatch(/--idempotency-key/);
   });
+
+  it("R6: an input that is a oneOf of object shapes gets flags for the fields of every shape", async () => {
+    const config = { type: "object", properties: { repo: { type: "string" } } };
+    const token = { anyOf: [{ type: "string", minLength: 1 }, { type: "null" }] };
+    const setDestination = {
+      name: "set_destination",
+      title: "Set the publishing destination",
+      description: "Saves where articles are delivered.",
+      scope: "admin",
+      auth: "required",
+      effects: { readOnly: false, destructive: true, idempotent: true, openWorld: false, paid: false },
+      input: {
+        oneOf: [
+          { type: "object", properties: { kind: { type: "string", const: "github" }, config, token }, required: ["kind", "config"] },
+          { type: "object", properties: { kind: { type: "string", const: "sanity" }, config, token }, required: ["kind"] },
+        ],
+      },
+      output: { type: "object", properties: {} },
+      method: "PUT",
+      path: "/workspaces/{workspaceId}/destination",
+    };
+    server.state.manifest = { ...MANIFEST, data: { operations: [...MANIFEST.data.operations, setDestination] } };
+    try {
+      const help = await runCli(["set_destination", "--help"], { env });
+      expect(help.code).toBe(0);
+      expect(help.stdout).toMatch(/--kind <github\|sanity>\s+required/);
+      expect(help.stdout).toMatch(/--token <string>/);
+      expect(help.stdout).toMatch(/one of 2 shapes/);
+      expect(help.stdout).toMatch(/config <object>\s+pass in --json/);
+
+      const { code, stderr } = await runCli(["set_destination", "--kind", "sanity", "--token", "t", "--json", '{"config":{"repo":"a/b"}}'], { env });
+      expect(stderr).toBe("");
+      expect(code).toBe(0);
+      expect(lastCall().method).toBe("PUT");
+      expect(lastCall().body).toEqual({ kind: "sanity", token: "t", config: { repo: "a/b" } });
+    } finally {
+      server.state.manifest = MANIFEST;
+    }
+  });
 });
 
 describe("requests", () => {

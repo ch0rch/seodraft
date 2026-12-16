@@ -14,8 +14,10 @@ the exit code.
   built from `GET /v1/operations` on every run: flags from the input schema,
   `--json` for nested input, JSON on stdout, the API's error on stderr, exit
   codes 0, 1 and 2. `seodraft operations` lists them and
-  `seodraft <operation> --help` shows the flags of one. The key is read from
-  `SEODRAFT_API_KEY` and only ever sent as an `Authorization` header.
+  `seodraft <operation> --help` shows the flags of one. An input that is one
+  of several shapes (`set_destination`) gets the flags of every shape. The key
+  is read from `SEODRAFT_API_KEY` and only ever sent as an `Authorization`
+  header.
 - **`seodraft init`.** Installs the API's skills package into the detected
   harnesses, verified file by file against its hashes before anything is
   written, adds the workspace skill when there is a key, records the package

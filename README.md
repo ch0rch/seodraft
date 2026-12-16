@@ -126,6 +126,8 @@ seodraft save_memory --json @entries.json   # {"entries": [...]}: nested input g
   `--flag=false`) and enums go straight in; repeat a flag for a list.
   Anything else goes through `--json '<object>'`, `--json @file` or
   `--json -` (stdin); a flag overrides the same key. The server validates.
+  An input that is one of several shapes (`set_destination`: GitHub or
+  Sanity) gets a flag for each field of every shape, enum values joined.
 - **Workspace.** `--workspace <id>` or `SEODRAFT_WORKSPACE_ID`. Without
   either, the CLI uses the key's workspace when it has exactly one.
 - **Origin.** `--api-url <url>` or `SEODRAFT_API_URL`, default
@@ -295,7 +297,7 @@ it mechanically.
 
 ```bash
 pnpm install
-pnpm test                # 156 tests, 13 suites
+pnpm test                # 157 tests, 13 suites
 pnpm check:deps          # the dependency guard
 pnpm smoke               # packs the tarball, installs it, runs it
 ```

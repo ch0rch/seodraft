@@ -39,9 +39,46 @@ function scalarOf(raw) {
   return null;
 }
 
+/** One schema for a property several `oneOf` branches declare: a scalar type they share, enums and consts joined. */
+function mergeBranchSchemas(schemas) {
+  const description = schemas.map((s) => unwrap(s).description).find(Boolean);
+  const scalars = schemas.map(scalarOf);
+  if (scalars.every((s) => s && s.type === scalars[0].type)) {
+    const values = scalars.every((s) => s.values) ? [...new Set(scalars.flatMap((s) => s.values))] : undefined;
+    return { type: scalars[0].type, ...(values && { enum: values }), description };
+  }
+  const types = new Set(schemas.map((s) => unwrap(s).type));
+  return { ...(types.size === 1 && { type: [...types][0] }), description };
+}
+
+/**
+ * The input as one object schema: `{ properties, required, variants }`. An
+ * input that is a `oneOf`/`anyOf` of object shapes (set_destination's github
+ * or sanity) has the union of their properties; a property is required only
+ * when every shape requires it. `variants` is the number of shapes, or 0.
+ */
+function inputShape(input) {
+  const branches = input?.oneOf ?? input?.anyOf;
+  if (input?.properties || !Array.isArray(branches)) {
+    return { properties: input?.properties ?? {}, required: new Set(input?.required ?? []), variants: 0 };
+  }
+  const objects = branches.filter((b) => b?.properties);
+  const byKey = new Map();
+  for (const branch of objects) {
+    for (const [key, schema] of Object.entries(branch.properties)) {
+      if (!byKey.has(key)) byKey.set(key, []);
+      byKey.get(key).push(schema);
+    }
+  }
+  const properties = Object.fromEntries([...byKey].map(([key, schemas]) => [key, mergeBranchSchemas(schemas)]));
+  const required = new Set([...byKey.keys()].filter((key) => objects.every((b) => b.required?.includes(key))));
+  return { properties, required, variants: objects.length };
+}
+
 /**
  * The command's flags: `{ key, flag, type, values?, list, required, description, path }`
- * for those a flag carries, and `jsonOnly` for properties only `--json` can.
+ * for those a flag carries, `jsonOnly` for properties only `--json` can, and
+ * `variants`, the number of alternative input shapes (0 for a plain object).
  */
 export function flagSpecs(op) {
   const specs = [];
@@ -49,8 +86,7 @@ export function flagSpecs(op) {
     if (name === "workspaceId") continue; // --workspace, resolved separately
     specs.push({ key: name, flag: kebab(name), type: "string", list: false, required: true, description: "", path: true });
   }
-  const properties = op.input?.properties ?? {};
-  const required = new Set(op.input?.required ?? []);
+  const { properties, required, variants } = inputShape(op.input);
   const jsonOnly = [];
   for (const [key, raw] of Object.entries(properties)) {
     const schema = unwrap(raw);
@@ -61,7 +97,7 @@ export function flagSpecs(op) {
     else if (items) specs.push({ ...spec, ...items, list: true });
     else jsonOnly.push({ key, type: schema.type ?? "value", required: spec.required, description: spec.description });
   }
-  return { specs, jsonOnly };
+  return { specs, jsonOnly, variants };
 }
 
 const NUMBER = /^-?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?$/;
@@ -174,7 +210,7 @@ function table(rows) {
 
 /** `seodraft <operation> --help`. */
 export function helpText(op) {
-  const { specs, jsonOnly } = flagSpecs(op);
+  const { specs, jsonOnly, variants } = flagSpecs(op);
   const takesWorkspace = pathParamsOf(op).includes("workspaceId");
   const lines = [`seodraft ${op.name} — ${op.title}`, "", op.description, ""];
   const facts = [`scope: ${op.scope ?? "global"}`, `auth: ${op.auth}`, ...effectsOf(op)];
@@ -188,6 +224,7 @@ export function helpText(op) {
     rows.push([shape, notes]);
   }
   if (rows.length) lines.push("Flags:", table(rows), "");
+  if (variants) lines.push(`The input is one of ${variants} shapes: a field is marked required only when every shape needs it, and the server checks the rest.`, "");
   if (jsonOnly.length) {
     lines.push("Input only --json can carry:");
     lines.push(table(jsonOnly.map((p) => [`${p.key} <${p.type}>`, [p.required && "required", "pass in --json", p.description].filter(Boolean).join("; ")])));
