@@ -83,7 +83,7 @@ describe("operations and help", () => {
     try {
       const help = await runCli(["set_destination", "--help"], { env });
       expect(help.code).toBe(0);
-      expect(help.stdout).toMatch(/--kind <github\|sanity>\s+required/);
+      expect(help.stdout).toMatch(/--kind <github\|sanity> +required/);
       expect(help.stdout).toMatch(/--token <string>/);
       expect(help.stdout).toMatch(/one of 2 shapes/);
       expect(help.stdout).toMatch(/config <object>\s+pass in --json/);
@@ -188,6 +188,21 @@ describe("requests", () => {
       env: { SEODRAFT_API_URL: dead },
     });
     expect(code).toBe(0);
+    expect(lastCall().op).toBe("check_text");
+  });
+
+  it("R6: a redirect is not followed, so the key and body never reach the URL it names", async () => {
+    const elsewhere = await startServer();
+    try {
+      server.state.respond = (req) => (req.op === "save_memory" ? { status: 307, body: "", headers: { location: `${elsewhere.origin}/v1/workspaces/ws_1/memory` } } : null);
+      const { code, stdout, stderr } = await runCli(["save_memory", "--text", "t"], { env });
+      expect(code).toBe(1);
+      expect(stdout).toBe("");
+      expect(JSON.parse(stderr).error.code).toBe("network_error");
+      expect(elsewhere.requests).toEqual([]);
+    } finally {
+      await elsewhere.close();
+    }
   });
 
   it("R6: an http origin off this machine is a usage error that asks for https, before any request", async () => {

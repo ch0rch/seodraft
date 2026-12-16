@@ -250,6 +250,29 @@ describe("AGENTS.md", () => {
     expect(fs.readdirSync(path.join(cwd, ".claude"))).toEqual([]);
     expect(fs.readlinkSync(path.join(cwd, "AGENTS.md"))).toBe("missing.md");
   });
+
+  it("R6: an AGENTS.md symlink to a file that is not Markdown fails init with code 1 and leaves that file alone", async () => {
+    const cwd = project([".claude"]);
+    const outside = path.join(tmp("home"), ".bashrc");
+    fs.writeFileSync(outside, "export PATH=/usr/bin\n");
+    fs.symlinkSync(outside, path.join(cwd, "AGENTS.md"));
+    const { code, stdout, stderr } = await runCli(["init"], { env, cwd });
+    expect(code).toBe(1);
+    expect(stdout).toBe("");
+    expect(stderr).toMatch(/not a Markdown file/);
+    expect(fs.readFileSync(outside, "utf8")).toBe("export PATH=/usr/bin\n");
+    expect(fs.readdirSync(path.join(cwd, ".claude"))).toEqual([]);
+  });
+
+  it("R6: a file where the package now has a directory is replaced by that directory", async () => {
+    const cwd = project([".claude"]);
+    fs.mkdirSync(path.join(cwd, ".claude/skills/seodraft-write"), { recursive: true });
+    fs.writeFileSync(path.join(cwd, ".claude/skills/seodraft-write/reference"), "was a file\n");
+    const { code, stderr } = await runCli(["init"], { env, cwd });
+    expect(stderr).toBe("");
+    expect(code).toBe(0);
+    expect(read(cwd, ".claude/skills/seodraft-write/reference/brief.md")).toBe(fixture("seodraft-write", "reference/brief.md"));
+  });
 });
 
 describe("rejections: nothing is written", () => {
@@ -327,7 +350,7 @@ describe("rejections: nothing is written", () => {
           skills: body.skills.map((s) => (s.name === "seodraft-write" ? { ...s, files: [...s.files, bad] } : s)),
         });
         server.state.file = () => ({ body: "x", etag: `"${sha256("x")}"` });
-      }, { message: /path/i });
+      }, { message: /unsafe path/ });
     });
   }
 
@@ -340,7 +363,7 @@ describe("rejections: nothing is written", () => {
     it(`R6: rejects ${label}`, async () => {
       await expectRejected(() => {
         server.state.listing = (body) => ({ ...body, skills: [...body.skills, { ...body.skills[0], name }] });
-      }, { message: /skill name/i });
+      }, { message: /unsafe skill name/ });
     });
   }
 

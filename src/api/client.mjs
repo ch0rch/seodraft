@@ -121,6 +121,9 @@ function queryOf(input) {
 /**
  * Call one operation. `params` fills the path; `input` goes in the query
  * (GET, DELETE) or a JSON body (POST, PUT, PATCH). Returns `data`.
+ * Redirects are not followed: the API never answers with one, and following
+ * it would resend the key and body to a URL resolveOrigin never checked
+ * (plain http included). A 3xx surfaces as a network_error instead.
  */
 export async function callOperation({ origin, op, params = {}, input = {}, key, idempotencyKey }) {
   const pathname = op.path.replace(/\{([^}]+)\}/g, (_m, name) => encodeURIComponent(params[name]));
@@ -136,7 +139,7 @@ export async function callOperation({ origin, op, params = {}, input = {}, key, 
     headers["content-type"] = "application/json";
     body = JSON.stringify(input);
   }
-  return readApiResponse(await send(url, { method, headers, body }));
+  return readApiResponse(await send(url, { method, headers, body, redirect: "manual" }));
 }
 
 /**

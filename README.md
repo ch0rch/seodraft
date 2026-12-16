@@ -133,7 +133,8 @@ seodraft save_memory --json @entries.json   # {"entries": [...]}: nested input g
 - **Origin.** `--api-url <url>` or `SEODRAFT_API_URL`, default
   `https://seodraft.app`. Plain `http:` is accepted only for `localhost`,
   `127.0.0.1` or `[::1]`; anywhere else it is a usage error, so the key never
-  travels unencrypted.
+  travels unencrypted. A redirect is never followed: it fails as a
+  `network_error`, so the key is not resent to a URL nobody checked.
 - **Writes.** `--idempotency-key <value>` is sent as `Idempotency-Key`.
 - **Output.** Exit 0 with the answer's `data` as JSON on stdout; exit 1 with the
   API's error (`{ "error": { code, message, recovery, details }, "meta": … }`,
@@ -161,7 +162,8 @@ seodraft save_memory --json @entries.json   # {"entries": [...]}: nested input g
 5. Keeps a block between `<!-- BEGIN:seodraft -->` and `<!-- END:seodraft -->`
    in `AGENTS.md` and leaves the rest of the file alone. When `AGENTS.md` is a
    symlink (to `CLAUDE.md`, say), it edits the file the link points to and
-   keeps the link.
+   keeps the link; a link to anything but a Markdown file stops it before
+   anything is written.
 
 ## The plugin
 
@@ -297,7 +299,7 @@ it mechanically.
 
 ```bash
 pnpm install
-pnpm test                # 157 tests, 13 suites
+pnpm test                # 160 tests, 13 suites
 pnpm check:deps          # the dependency guard
 pnpm smoke               # packs the tarball, installs it, runs it
 ```

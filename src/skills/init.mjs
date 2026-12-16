@@ -140,7 +140,9 @@ function pruneEmpty(abs, stop) {
 
 /**
  * The file init edits for AGENTS.md: AGENTS.md itself, or the file it links
- * to, so a link (to CLAUDE.md, say) survives. A dangling link is an error.
+ * to, so a link (to CLAUDE.md, say) survives. A dangling link is an error,
+ * and so is a link to anything but a Markdown file: a cloned repo could point
+ * AGENTS.md at ~/.bashrc, and the block would land there.
  */
 function agentsFile(cwd) {
   const abs = path.join(cwd, "AGENTS.md");
@@ -150,12 +152,17 @@ function agentsFile(cwd) {
     if (error.code === "ENOENT") return abs;
     throw error;
   }
+  let target;
   try {
-    return fs.realpathSync(abs);
+    target = fs.realpathSync(abs);
   } catch (error) {
     if (error.code !== "ENOENT" && error.code !== "ELOOP") throw error;
     throw new PackageError(`AGENTS.md is a symlink to ${fs.readlinkSync(abs)}, which does not resolve to a file; fix the link, nothing was written`);
   }
+  if (!/\.md$/i.test(target) || !fs.statSync(target).isFile()) {
+    throw new PackageError(`AGENTS.md is a symlink to ${target}, which is not a Markdown file; init writes its block only into one, nothing was written`);
+  }
+  return target;
 }
 
 /** Every change init would make, computed without touching the disk. */
@@ -222,12 +229,14 @@ async function init(args, { env, cwd, stdout }) {
   const workspaceSkill = key ? await fetchWorkspaceSkill({ origin, key, workspace: options.workspace, env }) : null;
 
   const { writes, deletes, removeDirs } = plan({ pkg, workspaceSkill, providerIds, base, cwd, scope: options.scope, origin });
-  for (const { abs, content } of writes) writeAtomic(abs, content);
+  // Removals first: a path the package turned from a file into a directory
+  // (or back) has to be gone before its new form can be written.
+  for (const dir of removeDirs) fs.rmSync(dir, { recursive: true, force: true });
   for (const { abs, stop } of deletes) {
     fs.rmSync(abs, { force: true });
     pruneEmpty(abs, stop);
   }
-  for (const dir of removeDirs) fs.rmSync(dir, { recursive: true, force: true });
+  for (const { abs, content } of writes) writeAtomic(abs, content);
 
   const lines = [];
   for (const id of providerIds) {

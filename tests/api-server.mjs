@@ -155,7 +155,7 @@ export async function startServer(options = {}) {
         });
       }
       const custom = state.respond(record);
-      if (custom) return send(res, custom.status ?? 200, custom.body);
+      if (custom) return send(res, custom.status ?? 200, custom.body, custom.headers);
       if (route.op.name === "list_workspaces") return send(res, 200, { data: { workspaces: state.workspaces }, meta });
       if (route.op.name === "get_workspace_skill") {
         const content = state.workspaceSkill;
