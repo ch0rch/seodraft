@@ -74,7 +74,7 @@ repo and `pi update` keeps it current:
 pi install npm:seodraft
 ```
 
-Install it **without** a version: a pinned spec (`npm:seodraft@0.2.0`) is
+Install it **without** a version: a pinned spec (`npm:seodraft@0.4.0`) is
 deliberately skipped by `pi update --extensions`. The package ships the skill
 plus a `/seodraft <command>` prompt template; `/skill:seodraft` works too.
 
