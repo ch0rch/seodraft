@@ -105,6 +105,80 @@ seodraft audit --file content/blog/my-post.mdx                   # always exit 0
 seodraft state validate
 ```
 
+## The API CLI
+
+With a seodraft account, the same CLI drives the seodraft API: one command per
+API operation, read from `GET /v1/operations` on every run, so it always
+matches the API it talks to.
+
+```bash
+export SEODRAFT_API_KEY=...            # sent only as an Authorization header
+seodraft init                          # skills + AGENTS.md, see below
+seodraft operations                    # every operation, its scope and what it does
+seodraft get_attention --help          # the flags of one operation
+seodraft get_attention                 # get-attention works too
+seodraft get_post --post-id <id>       # path parameters are flags
+seodraft save_memory --json @entries.json   # {"entries": [...]}: nested input goes through --json
+```
+
+- **Input.** One flag per path parameter and per top-level input field:
+  `--postId abc` or `--post-id abc`. Text, numbers, booleans (`--flag`,
+  `--flag=false`) and enums go straight in; repeat a flag for a list.
+  Anything else goes through `--json '<object>'`, `--json @file` or
+  `--json -` (stdin); a flag overrides the same key. The server validates.
+  An input that is one of several shapes (`set_destination`: GitHub or
+  Sanity) gets a flag for each field of every shape, enum values joined.
+- **Workspace.** `--workspace <id>` or `SEODRAFT_WORKSPACE_ID`. Without
+  either, the CLI uses the key's workspace when it has exactly one.
+- **Origin.** `--api-url <url>` or `SEODRAFT_API_URL`, default
+  `https://seodraft.app`. Plain `http:` is accepted only for `localhost`,
+  `127.0.0.1` or `[::1]`; anywhere else it is a usage error, so the key never
+  travels unencrypted. A redirect is never followed: it fails as a
+  `network_error`, so the key is not resent to a URL nobody checked.
+- **Writes.** `--idempotency-key <value>` is sent as `Idempotency-Key`.
+- **Output.** Exit 0 with the answer's `data` as JSON on stdout; exit 1 with the
+  API's error (`{ "error": { code, message, recovery, details }, "meta": … }`,
+  or `network_error` when the API was unreachable) as JSON on stderr; exit 2
+  for a usage error. stdout carries nothing but JSON.
+- **Local commands win.** `install`, `update`, `audit`, `gate`, `keywords`,
+  `state`, `init` and `operations` are never sent to the API. `seodraft check
+  <file>` is `gate` under another name: local rules, no network.
+
+`seodraft init` installs the API's skills package:
+
+1. Downloads `GET /skills` and every file in it, and checks each file against
+   its SHA-256 `ETag`, each skill and the package against their hashes, and
+   every name and path. One mismatch, or a path with `..`, `\` or a leading
+   `/`, stops it before anything is written.
+2. Writes each skill to `<harness>/skills/seodraft-*/` for the detected
+   harnesses, with the same detection and `--providers` / `--scope` flags as
+   `install` (`.agents/skills/` when none is detected). It never touches the
+   local `skills/seodraft/` skill, other people's skills, or a `seodraft-*`
+   directory it did not write.
+3. With `SEODRAFT_API_KEY`, adds your workspace's own skill as
+   `seodraft-workspace`.
+4. Records the package's origin, version and hash in `.seodraft/skills.json`;
+   running `init` again with the same package changes no file.
+5. Keeps a block between `<!-- BEGIN:seodraft -->` and `<!-- END:seodraft -->`
+   in `AGENTS.md` and leaves the rest of the file alone. When `AGENTS.md` is a
+   symlink (to `CLAUDE.md`, say), it edits the file the link points to and
+   keeps the link; a link to anything but a Markdown file stops it before
+   anything is written.
+
+## The plugin
+
+`plugins/seodraft/` packages the seodraft skills and the seodraft MCP server
+(`https://seodraft.app/mcp`) as a plugin for Claude Code, Codex and Cursor,
+with one manifest per agent. In Claude Code:
+
+```
+/plugin marketplace add ch0rch/seodraft
+/plugin install seodraft@seodraft
+```
+
+The plugin's skills come from `GET /skills`: `pnpm sync:plugin [--origin <url>]`
+refills `plugins/seodraft/skills/` with the same verification as `init`.
+
 ## The gate
 
 `gate.mjs` blocks an article on any error-severity failure. It is the reason a
@@ -225,7 +299,7 @@ it mechanically.
 
 ```bash
 pnpm install
-pnpm test                # 90 tests, 10 suites
+pnpm test                # 160 tests, 13 suites
 pnpm check:deps          # the dependency guard
 pnpm smoke               # packs the tarball, installs it, runs it
 ```
