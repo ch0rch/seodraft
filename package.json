@@ -1,6 +1,6 @@
 {
   "name": "seodraft",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Local-first SEO/AEO content engine: installs an agent skill + deterministic scripts into your AI coding harness.",
   "keywords": [
     "seo",

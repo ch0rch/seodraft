@@ -6,7 +6,12 @@ schemas, and the set of gate and audit rule names — renaming a rule or making
 an advisory into an error is a breaking change, because someone's CI depends on
 the exit code.
 
-## Unreleased
+## 0.4.0 — 2026-12-16
+
+The seodraft API from the terminal, `seodraft init`, and the plugin for Claude
+Code, Codex and Cursor. Additive: the skill payload, the existing `.seodraft/`
+schemas and the gate and audit rule names are unchanged from 0.3.0; the one new
+state file is `.seodraft/skills.json`, written only by `seodraft init`.
 
 ### Added
 
@@ -33,6 +38,12 @@ the exit code.
   looked up among the API operations first. `install`, `update`, `audit`,
   `gate`, `keywords`, `state`, the local skill and the Pi package otherwise
   behave as before, and there are still no runtime dependencies.
+
+### Guarantees
+
+- `skill/` is byte-identical to 0.3.0, so every gate and audit result is the
+  same.
+- 160 tests across 13 suites.
 
 ## 0.3.0 — 2026-12-12
 

@@ -1,7 +1,7 @@
 {
   "name": "seodraft",
   "displayName": "seodraft",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Plan, write and check your site's content from your AI agent: the seodraft skills plus the seodraft MCP server, so the agent works from your site's context and rules.",
   "author": {
     "name": "seodraft",
